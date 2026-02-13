@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.ait
+.granite/
+raw/
+qa-*.png
+submission/submission.pen
