@@ -85,3 +85,109 @@ export function WheelIcon({ size = 24, color = 'currentColor' }: IconProps) {
     </svg>
   );
 }
+
+export function FireIcon({ size = 24, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path
+        d="M12.1 2.8c.3 2.2-.7 3.8-2.3 5.4-1.2 1.2-2 2.5-2 4.1 0 2.7 2 4.9 4.8 4.9s4.8-2.2 4.8-4.9c0-2-1-3.5-2.8-5.3-.9-.9-1.8-2.1-2.5-4.2z"
+        fill={color}
+        opacity={0.25}
+      />
+      <path
+        d="M12 3c.5 1.8-.2 3.2-1.5 4.6-1.2 1.3-2.2 2.7-2.2 4.7 0 2.5 1.9 4.7 4.7 4.7s4.7-2.2 4.7-4.7c0-2.1-1-3.6-2.6-5.2C13.9 5.8 12.8 4.6 12 3z"
+        stroke={color}
+        strokeWidth={1.7}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+      <path
+        d="M12.1 10.2c-.8.8-1.3 1.6-1.3 2.6 0 1.2.9 2.2 2.2 2.2 1.2 0 2.2-1 2.2-2.2 0-.9-.4-1.7-1.2-2.5"
+        stroke={color}
+        strokeWidth={1.7}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function CheckCircleIcon({ size = 24, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="12" cy="12" r="9" fill={color} opacity={0.2} />
+      <circle cx="12" cy="12" r="9" stroke={color} strokeWidth={1.6} />
+      <path d="M8 12.3L10.8 15L16 9.8" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function ShareIcon({ size = 24, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 4V14" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      <path d="M8.5 7.5L12 4L15.5 7.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="5" y="12" width="14" height="8" rx="2.5" stroke={color} strokeWidth={1.8} />
+      <rect x="5" y="12" width="14" height="8" rx="2.5" fill={color} opacity={0.12} />
+    </svg>
+  );
+}
+
+export function PieChartIcon({ size = 24, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="12" cy="12" r="9" stroke={color} strokeWidth={1.8} />
+      <circle cx="12" cy="12" r="9" fill={color} opacity={0.12} />
+      <path d="M12 12V3C16.97 3 21 7.03 21 12H12Z" fill={color} opacity={0.35} />
+      <path d="M12 12L18.4 18.4" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ShieldCheckIcon({ size = 24, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path
+        d="M12 3L5 6.2V11.3C5 15.4 7.9 19.2 12 20.5C16.1 19.2 19 15.4 19 11.3V6.2L12 3Z"
+        fill={color}
+        opacity={0.2}
+      />
+      <path
+        d="M12 3L5 6.2V11.3C5 15.4 7.9 19.2 12 20.5C16.1 19.2 19 15.4 19 11.3V6.2L12 3Z"
+        stroke={color}
+        strokeWidth={1.7}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M9 11.9L11.2 14L15 10.2" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function CloseCircleIcon({ size = 24, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="12" cy="12" r="9" fill={color} opacity={0.2} />
+      <circle cx="12" cy="12" r="9" stroke={color} strokeWidth={1.6} />
+      <path d="M9.4 9.4L14.6 14.6M14.6 9.4L9.4 14.6" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function CloseIcon({ size = 24, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M6 6L18 18M18 6L6 18" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ArrowRightIcon({ size = 24, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M5 12H19" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      <path d="M13.5 6.5L19 12L13.5 17.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

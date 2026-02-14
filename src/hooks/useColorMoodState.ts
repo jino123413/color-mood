@@ -8,6 +8,8 @@ import {
   getStreak,
   getUnlocks,
   setUnlock,
+  getStorageMode,
+  type StorageMode,
 } from '../utils/storage';
 import { getTodayString, getYesterdayString } from '../utils/date-utils';
 import { calculateColorStats } from '../utils/color-utils';
@@ -20,6 +22,7 @@ export function useColorMoodState() {
     palette: false,
     analysis: false,
   });
+  const [storageMode, setStorageMode] = useState<StorageMode>('apps-in-toss');
   const [loading, setLoading] = useState(true);
 
   const loadAll = useCallback(async () => {
@@ -35,6 +38,7 @@ export function useColorMoodState() {
       setTodayEntry(today);
       setStreak(streakData);
       setUnlocks(unlockData);
+      setStorageMode(getStorageMode());
     } catch (err) {
       console.error('[ColorMood] Load failed:', err);
     } finally {
@@ -87,6 +91,7 @@ export function useColorMoodState() {
     todayEntry,
     streak,
     unlocks,
+    storageMode,
     loading,
     addEntry,
     addYesterdayEntry,

@@ -6,31 +6,26 @@ import { ResultScreen } from './components/ResultScreen';
 import { PaletteScreen } from './components/PaletteScreen';
 import { ColorAnalysis } from './components/ColorAnalysis';
 import { StreakShield } from './components/StreakShield';
+import { PaletteIcon } from './components/BrandIcons';
 import { useColorMoodState } from './hooks/useColorMoodState';
 import { useInterstitialAd } from './hooks/useInterstitialAd';
 import { hslToHex } from './utils/color-utils';
 import { getColorName } from './data/color-names';
-import { getYesterdayString } from './utils/date-utils';
+import { getTodayString, getYesterdayString } from './utils/date-utils';
 import type { Screen, ColorEntry } from './types';
-
-let shareModule: any = null;
-try {
-  shareModule = require('@apps-in-toss/web-framework');
-} catch {}
 
 const App = () => {
   const {
     entries,
     todayEntry,
     streak,
-    unlocks,
     loading,
     stats,
     addEntry,
     addYesterdayEntry,
     getEntriesForMonth,
     unlock,
-    reload,
+    storageMode,
   } = useColorMoodState();
 
   const { showInterstitialAd } = useInterstitialAd();
@@ -38,65 +33,45 @@ const App = () => {
   const [screen, setScreen] = useState<Screen>('home');
   const [showStreakShield, setShowStreakShield] = useState(false);
   const [yesterdayMode, setYesterdayMode] = useState(false);
+  const [allowHomeEdit, setAllowHomeEdit] = useState(false);
 
-  // Color selection state
   const [selectedHue, setSelectedHue] = useState(270);
   const [selectedSaturation, setSelectedSaturation] = useState(60);
   const [selectedLightness, setSelectedLightness] = useState(55);
-
-  // Current pending entry (for reveal animation)
   const [pendingEntry, setPendingEntry] = useState<ColorEntry | null>(null);
 
-  // Init: check if today already recorded, check streak shield
   useEffect(() => {
     if (loading) return;
 
-    if (todayEntry && !yesterdayMode) {
+    if (todayEntry && !yesterdayMode && !allowHomeEdit && screen === 'home') {
       setScreen('result');
     }
 
-    // Check streak shield: streak > 0, last record was 2+ days ago
+    if (todayEntry) return;
+
     if (streak.currentStreak > 0) {
+      const today = getTodayString();
       const yesterday = getYesterdayString();
-      const hasYesterdayEntry = entries.some((e) => e.date === yesterday);
-      if (!hasYesterdayEntry && streak.lastDate !== yesterday) {
-        // Streak is at risk
-        const timer = setTimeout(() => {
-          setShowStreakShield(true);
-        }, 1500);
+      const isBroken = Boolean(streak.lastDate) && streak.lastDate !== today && streak.lastDate !== yesterday;
+      if (isBroken) {
+        const timer = setTimeout(() => setShowStreakShield(true), 1500);
         return () => clearTimeout(timer);
       }
     }
-  }, [loading, todayEntry, streak, entries, yesterdayMode]);
+  }, [loading, todayEntry, streak, yesterdayMode, allowHomeEdit, screen]);
 
-  const handleColorSelect = useCallback(
-    (hue: number, saturation: number, lightness: number) => {
-      setSelectedHue(hue);
-      setSelectedSaturation(saturation);
-      setSelectedLightness(lightness);
-    },
-    [],
-  );
+  const handleColorSelect = useCallback((hue: number, saturation: number, lightness: number) => {
+    setSelectedHue(hue);
+    setSelectedSaturation(saturation);
+    setSelectedLightness(lightness);
+  }, []);
 
-  const handleConfirm = useCallback(
-    (hue: number, saturation: number, lightness: number) => {
-      const hex = hslToHex(hue, saturation, lightness);
-      const colorName = getColorName(hue, saturation, lightness);
-
-      const entry: ColorEntry = {
-        date: '', // will be set by addEntry/addYesterdayEntry
-        hue,
-        saturation,
-        lightness,
-        hex,
-        colorName,
-      };
-
-      setPendingEntry(entry);
-      setScreen('reveal');
-    },
-    [],
-  );
+  const handleConfirm = useCallback((hue: number, saturation: number, lightness: number) => {
+    const hex = hslToHex(hue, saturation, lightness);
+    const colorName = getColorName(hue, saturation, lightness);
+    setPendingEntry({ date: '', hue, saturation, lightness, hex, colorName });
+    setScreen('reveal');
+  }, []);
 
   const handleRevealComplete = useCallback(async () => {
     if (!pendingEntry) return;
@@ -108,51 +83,50 @@ const App = () => {
       await addEntry(pendingEntry);
     }
 
+    setAllowHomeEdit(false);
     setScreen('result');
   }, [pendingEntry, yesterdayMode, addEntry, addYesterdayEntry]);
 
+  const openFeatureWithAd = useCallback(
+    (target: 'palette' | 'analysis') => {
+      unlock(target);
+      setScreen(target);
+      showInterstitialAd({ onDismiss: () => {} });
+    },
+    [showInterstitialAd, unlock],
+  );
+
   const handleViewPalette = useCallback(() => {
-    showInterstitialAd({
-      onDismiss: () => {
-        unlock('palette');
-        setScreen('palette');
-      },
-    });
-  }, [showInterstitialAd, unlock]);
+    openFeatureWithAd('palette');
+  }, [openFeatureWithAd]);
 
   const handleViewAnalysis = useCallback(() => {
-    showInterstitialAd({
-      onDismiss: () => {
-        unlock('analysis');
-        setScreen('analysis');
-      },
-    });
-  }, [showInterstitialAd, unlock]);
+    openFeatureWithAd('analysis');
+  }, [openFeatureWithAd]);
 
   const handleStreakShield = useCallback(() => {
     showInterstitialAd({
       onDismiss: () => {
         setShowStreakShield(false);
         setYesterdayMode(true);
+        setAllowHomeEdit(true);
         setScreen('home');
       },
     });
   }, [showInterstitialAd]);
 
-  const handleShare = useCallback(() => {
-    const entry = todayEntry || pendingEntry;
-    if (!entry) return;
+  const handleRepick = useCallback(() => {
+    const randomHue = Math.floor(Math.random() * 360);
+    const randomSaturation = 52 + Math.floor(Math.random() * 35);
+    const randomLightness = 42 + Math.floor(Math.random() * 30);
 
-    const shareText = `오늘의 감정 색: ${entry.colorName} (${entry.hex})`;
-
-    try {
-      if (shareModule?.Share?.shareText) {
-        shareModule.Share.shareText({ text: shareText });
-      } else if (navigator.share) {
-        navigator.share({ text: shareText });
-      }
-    } catch {}
-  }, [todayEntry, pendingEntry]);
+    setSelectedHue(randomHue);
+    setSelectedSaturation(randomSaturation);
+    setSelectedLightness(randomLightness);
+    setPendingEntry(null);
+    setAllowHomeEdit(true);
+    setScreen('home');
+  }, []);
 
   const handleBack = useCallback(() => {
     setScreen('result');
@@ -163,22 +137,32 @@ const App = () => {
       <div className="app-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <DeviceViewport />
         <div style={{ textAlign: 'center' }}>
-          <i className="ri-palette-line" style={{ fontSize: '40px', color: 'var(--primary)', animation: 'pulse 1.5s ease-in-out infinite' }}></i>
+          <span style={{ display: 'inline-flex', animation: 'pulse 1.5s ease-in-out infinite' }}>
+            <PaletteIcon size={40} color="var(--primary)" />
+          </span>
         </div>
       </div>
     );
   }
 
-  // Get current month entries for result screen
   const now = new Date();
   const currentMonthEntries = getEntriesForMonth(now.getFullYear(), now.getMonth() + 1);
-
-  // Get the display entry for result screen
   const displayEntry = todayEntry || pendingEntry;
+
+  const storageModeLabel =
+    storageMode === 'apps-in-toss'
+      ? '클라우드 저장'
+      : storageMode === 'browser-local'
+        ? '브라우저 저장'
+        : '임시 저장';
 
   return (
     <div className="app-container">
       <DeviceViewport />
+
+      <div className={`storage-mode-badge ${storageMode}`}>
+        {storageModeLabel}
+      </div>
 
       {screen === 'home' && (
         <HomeScreen
@@ -194,47 +178,30 @@ const App = () => {
       )}
 
       {screen === 'reveal' && pendingEntry && (
-        <RevealScreen
-          hex={pendingEntry.hex}
-          colorName={pendingEntry.colorName}
-          onComplete={handleRevealComplete}
-        />
+        <RevealScreen hex={pendingEntry.hex} colorName={pendingEntry.colorName} onComplete={handleRevealComplete} />
       )}
 
       {screen === 'result' && displayEntry && (
         <ResultScreen
           entry={displayEntry}
           monthEntries={currentMonthEntries}
+          allEntries={entries}
           onViewPalette={handleViewPalette}
           onViewAnalysis={handleViewAnalysis}
-          onShare={handleShare}
+          onRepick={handleRepick}
         />
       )}
 
       {screen === 'palette' && (
-        <PaletteScreen
-          entries={entries}
-          getEntriesForMonth={getEntriesForMonth}
-          streak={streak.currentStreak}
-          onBack={handleBack}
-        />
+        <PaletteScreen entries={entries} getEntriesForMonth={getEntriesForMonth} streak={streak.currentStreak} onBack={handleBack} />
       )}
 
       {screen === 'analysis' && (
-        <ColorAnalysis
-          stats={stats}
-          entries={entries}
-          getEntriesForMonth={getEntriesForMonth}
-          onBack={handleBack}
-        />
+        <ColorAnalysis stats={stats} entries={entries} getEntriesForMonth={getEntriesForMonth} onBack={handleBack} />
       )}
 
       {showStreakShield && (
-        <StreakShield
-          streak={streak.currentStreak}
-          onWatch={handleStreakShield}
-          onDismiss={() => setShowStreakShield(false)}
-        />
+        <StreakShield streak={streak.currentStreak} onWatch={handleStreakShield} onDismiss={() => setShowStreakShield(false)} />
       )}
     </div>
   );

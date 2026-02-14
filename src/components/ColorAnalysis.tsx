@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { ColorEntry, ColorStats } from '../types';
-import { getInsightMessage } from '../utils/color-utils';
 import { HUE_ZONES } from '../data/color-names';
 import { hslToHex } from '../utils/color-utils';
+import { SparkleIcon } from './BrandIcons';
 
 interface ColorAnalysisProps {
   stats: ColorStats;
@@ -11,19 +11,18 @@ interface ColorAnalysisProps {
   onBack: () => void;
 }
 
-export const ColorAnalysis = ({
-  stats,
-  entries,
-  getEntriesForMonth,
-  onBack,
-}: ColorAnalysisProps) => {
-  const insightMessage = getInsightMessage(stats.dominantZone);
+function getAnalysisLine(totalEntries: number, dominantZone: string) {
+  if (totalEntries < 3) return '기록이 3일 이상 쌓이면 패턴이 더 정확해집니다.';
+  if (!dominantZone) return '색상 선택 패턴이 안정적으로 형성되고 있어요.';
+  return `이번 달에는 "${dominantZone}" 톤 비중이 높아요.`;
+}
 
-  // Build donut chart segments
+export const ColorAnalysis = ({ stats, getEntriesForMonth, onBack }: ColorAnalysisProps) => {
+  const insightMessage = getAnalysisLine(stats.totalEntries, stats.dominantZone);
+
   const donutSegments = useMemo(() => {
     const total = stats.totalEntries || 1;
     const segments: { zone: string; percentage: number; color: string }[] = [];
-    let accumulated = 0;
 
     for (const { zone, range } of HUE_ZONES) {
       const count = stats.hueDistribution[zone] || 0;
@@ -35,12 +34,10 @@ export const ColorAnalysis = ({
         percentage,
         color: hslToHex(midHue, 70, 55),
       });
-      accumulated += percentage;
     }
     return segments;
   }, [stats]);
 
-  // Build SVG donut
   const donutSvg = useMemo(() => {
     const radius = 80;
     const circumference = 2 * Math.PI * radius;
@@ -68,7 +65,6 @@ export const ColorAnalysis = ({
     });
   }, [donutSegments]);
 
-  // Month compare
   const now = new Date();
   const thisMonth = getEntriesForMonth(now.getFullYear(), now.getMonth() + 1);
   const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -77,42 +73,36 @@ export const ColorAnalysis = ({
   return (
     <div className="screen-enter" style={{ padding: '24px 20px', paddingBottom: '40px' }}>
       <button className="back-button" onClick={onBack}>
-        <i className="ri-arrow-left-s-line"></i>
         돌아가기
       </button>
 
-      <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '24px' }}>나의 색 분석</h2>
+      <h2 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '24px' }}>색 분석 리포트</h2>
 
       {stats.totalEntries === 0 ? (
-        <div className="already-recorded">
-          아직 기록이 없어요. 색을 기록하고 분석을 확인해보세요!
-        </div>
+        <div className="already-recorded">아직 기록이 없어요. 오늘의 색을 먼저 저장해 주세요.</div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '28px' }}>
-          {/* Donut chart */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px' }}>
           <div className="donut-chart">
             <svg viewBox="0 0 200 200" width="200" height="200">
               {donutSvg}
             </svg>
             <div className="donut-center">
-              <span style={{ fontSize: '28px', fontWeight: 700, color: 'var(--primary-dark)' }}>
-                {stats.totalEntries}
-              </span>
-              <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>기록</span>
+              <span style={{ fontSize: '28px', fontWeight: 700, color: 'var(--primary-dark)' }}>{stats.totalEntries}</span>
+              <span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>총 기록</span>
             </div>
           </div>
 
-          {/* Legend */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
             {donutSegments.map((seg) => (
               <div key={seg.zone} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}>
                 <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: seg.color }} />
-                <span style={{ color: 'var(--text-secondary)' }}>{seg.zone} {Math.round(seg.percentage)}%</span>
+                <span style={{ color: 'var(--text-secondary)' }}>
+                  {seg.zone} {Math.round(seg.percentage)}%
+                </span>
               </div>
             ))}
           </div>
 
-          {/* Top 3 colors */}
           {stats.topColors.length > 0 && (
             <div style={{ width: '100%' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '12px' }}>자주 선택한 색</h3>
@@ -139,16 +129,16 @@ export const ColorAnalysis = ({
             </div>
           )}
 
-          {/* Insight */}
           <div className="insight-card" style={{ width: '100%' }}>
-            <i className="ri-sparkling-2-line" style={{ fontSize: '24px', color: 'var(--primary)', marginBottom: '8px', display: 'block' }}></i>
+            <span style={{ marginBottom: '8px', display: 'inline-flex' }}>
+              <SparkleIcon size={24} color="var(--primary)" />
+            </span>
             <p className="insight-text">{insightMessage}</p>
           </div>
 
-          {/* Month compare */}
           {lastMonth.length > 0 && thisMonth.length > 0 && (
             <div className="month-compare" style={{ width: '100%' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '4px' }}>월간 비교</h3>
+              <h3 style={{ fontSize: '16px', fontWeight: 700, marginBottom: '4px' }}>전월 대비</h3>
               <div>
                 <span className="month-compare-label">지난달</span>
                 <div className="color-bar" style={{ marginTop: '4px' }}>

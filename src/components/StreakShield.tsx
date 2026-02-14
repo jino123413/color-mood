@@ -1,3 +1,12 @@
+import {
+  ArrowRightIcon,
+  CloseCircleIcon,
+  CloseIcon,
+  FireIcon,
+  PaletteIcon,
+  ShieldCheckIcon,
+} from './BrandIcons';
+
 interface StreakShieldProps {
   streak: number;
   onWatch: () => void;
@@ -9,11 +18,11 @@ export const StreakShield = ({ streak, onWatch, onDismiss }: StreakShieldProps) 
     <div className="streak-shield-overlay">
       <div className="streak-shield-modal">
         <button className="shield-close" onClick={onDismiss}>
-          <i className="ri-close-line"></i>
+          <CloseIcon size={18} color="currentColor" />
         </button>
 
         <div className="shield-icon">
-          <i className="ri-palette-line" style={{ color: 'var(--primary)' }}></i>
+          <PaletteIcon size={28} color="var(--primary)" />
         </div>
 
         <h3 className="shield-title">
@@ -28,19 +37,19 @@ export const StreakShield = ({ streak, onWatch, onDismiss }: StreakShieldProps) 
 
         <div className="shield-streak-preview">
           <div className="streak-fire">
-            <i className="ri-fire-fill"></i>
+            <FireIcon size={14} color="currentColor" />
             <span>{streak}일</span>
           </div>
-          <i className="ri-arrow-right-line" style={{ color: 'var(--text-tertiary)', fontSize: '20px' }}></i>
+          <ArrowRightIcon size={20} color="var(--text-tertiary)" />
           <div className="streak-danger">
-            <i className="ri-close-circle-fill"></i>
+            <CloseCircleIcon size={14} color="currentColor" />
             <span>0일</span>
           </div>
         </div>
 
         <button className="shield-btn" onClick={onWatch}>
           <span className="ad-badge">AD</span>
-          <i className="ri-shield-check-line"></i>
+          <ShieldCheckIcon size={16} color="currentColor" />
           연속 기록 지키기
         </button>
         <p className="ad-notice">광고 시청 후 어제 날짜로 색을 기록할 수 있어요</p>

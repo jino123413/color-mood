@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState, useEffect } from 'react';
 import { GoogleAdMob } from '@apps-in-toss/web-framework';
 
-const DEFAULT_AD_GROUP_ID = 'ait.v2.live.007845c33f694933';
+const DEFAULT_AD_GROUP_ID = 'ait.v2.live.0813ac450c854c3e';
+const SHOW_FALLBACK_MS = 1200;
 
 interface InterstitialAdCallback {
   onDismiss?: () => void;
@@ -11,6 +12,20 @@ export function useInterstitialAd(adGroupId: string = DEFAULT_AD_GROUP_ID) {
   const [loading, setLoading] = useState(true);
   const [adSupported, setAdSupported] = useState(true);
   const dismissCallbackRef = useRef<(() => void) | undefined>();
+  const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>();
+
+  const clearFallbackTimer = () => {
+    if (fallbackTimerRef.current) {
+      clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = undefined;
+    }
+  };
+
+  const runDismiss = () => {
+    clearFallbackTimer();
+    dismissCallbackRef.current?.();
+    dismissCallbackRef.current = undefined;
+  };
 
   useEffect(() => {
     let isAdUnsupported = false;
@@ -40,7 +55,10 @@ export function useInterstitialAd(adGroupId: string = DEFAULT_AD_GROUP_ID) {
       },
     });
 
-    return cleanup;
+    return () => {
+      clearFallbackTimer();
+      cleanup?.();
+    };
   }, [adGroupId]);
 
   const reloadAd = useCallback(() => {
@@ -60,50 +78,58 @@ export function useInterstitialAd(adGroupId: string = DEFAULT_AD_GROUP_ID) {
     });
   }, [adSupported, adGroupId]);
 
-  const showInterstitialAd = useCallback(({ onDismiss }: InterstitialAdCallback) => {
-    let isAdUnsupported = false;
-    try {
-      isAdUnsupported = GoogleAdMob?.showAppsInTossAdMob?.isSupported?.() === false;
-    } catch {
-      isAdUnsupported = true;
-    }
+  const showInterstitialAd = useCallback(
+    ({ onDismiss }: InterstitialAdCallback) => {
+      let isAdUnsupported = false;
+      try {
+        isAdUnsupported = GoogleAdMob?.showAppsInTossAdMob?.isSupported?.() === false;
+      } catch {
+        isAdUnsupported = true;
+      }
 
-    if (!adSupported || isAdUnsupported) {
-      onDismiss?.();
-      return;
-    }
+      if (!adSupported || isAdUnsupported) {
+        onDismiss?.();
+        return;
+      }
 
-    if (loading) {
-      onDismiss?.();
-      return;
-    }
+      if (loading) {
+        onDismiss?.();
+        return;
+      }
 
-    dismissCallbackRef.current = onDismiss;
+      dismissCallbackRef.current = onDismiss;
+      clearFallbackTimer();
+      fallbackTimerRef.current = setTimeout(() => {
+        runDismiss();
+      }, SHOW_FALLBACK_MS);
 
-    GoogleAdMob.showAppsInTossAdMob({
-      options: { adGroupId },
-      onEvent: (event: any) => {
-        switch (event.type) {
-          case 'requested':
-            setLoading(true);
-            break;
-          case 'dismissed':
-            dismissCallbackRef.current?.();
-            dismissCallbackRef.current = undefined;
-            reloadAd();
-            break;
-          case 'failedToShow':
-            dismissCallbackRef.current?.();
-            dismissCallbackRef.current = undefined;
-            break;
-        }
-      },
-      onError: () => {
-        dismissCallbackRef.current?.();
-        dismissCallbackRef.current = undefined;
-      },
-    });
-  }, [loading, adSupported, adGroupId, reloadAd]);
+      try {
+        GoogleAdMob.showAppsInTossAdMob({
+          options: { adGroupId },
+          onEvent: (event: any) => {
+            switch (event.type) {
+              case 'requested':
+                setLoading(true);
+                break;
+              case 'dismissed':
+                runDismiss();
+                reloadAd();
+                break;
+              case 'failedToShow':
+                runDismiss();
+                break;
+            }
+          },
+          onError: () => {
+            runDismiss();
+          },
+        });
+      } catch {
+        runDismiss();
+      }
+    },
+    [loading, adSupported, adGroupId, reloadAd],
+  );
 
   return { loading, adSupported, showInterstitialAd };
 }
