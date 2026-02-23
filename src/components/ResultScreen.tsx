@@ -3,6 +3,7 @@ import { getContrastColor, describeColorMeaning, hslToHex } from '../utils/color
 import { getColorName } from '../data/color-names';
 import { getYesterdayString } from '../utils/date-utils';
 import { PaletteIcon, PieChartIcon } from './BrandIcons';
+import BannerAd from './BannerAd';
 
 interface ResultScreenProps {
   entry: ColorEntry;
@@ -189,6 +190,8 @@ export const ResultScreen = ({ entry, monthEntries, allEntries, onViewPalette, o
           </button>
           <p className="ad-notice">광고 시청 후 월간 색 분석 리포트를 열 수 있어요.</p>
         </div>
+
+        <BannerAd adGroupId="ait.v2.live.2330680d4be34743" />
       </div>
     </div>
   );
